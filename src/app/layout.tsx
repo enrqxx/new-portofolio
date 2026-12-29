@@ -3,6 +3,7 @@ import { Press_Start_2P, VT323 } from "next/font/google";
 import { SoundProvider } from "@/components/providers/SoundProvider";
 import BgmPlayer from "@/components/BgmPlayer";
 import { EncounterProvider } from "@/components/providers/EncounterProvider";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const pixel = Press_Start_2P({
@@ -19,15 +20,14 @@ const terminal = VT323({
   display: "swap",
 });
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: "Yusyfi — Portfolio | Filled with DETERMINATION",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Muhammad Yusyfi Fuada (Yusyfi) — Portfolio | Filled with DETERMINATION",
+    template: "%s | Yusyfi — Portfolio",
+  },
   description:
-    "An Undertale-themed portfolio by Yusyfi, Web & Mobile Developer. CHECK the about, inspect the STATS, encounter PROJECTS, walk the JOURNEY, and show some MERCY.",
+    "An Undertale-themed portfolio by Muhammad Yusyfi Fuada (Yusyfi), Web & Mobile Developer. CHECK the about, inspect the STATS, encounter PROJECTS, walk the JOURNEY, and show some MERCY.",
   keywords: ["portfolio", "undertale", "web developer", "mobile developer", "next.js"],
   openGraph: {
     title: "Yusyfi — Portfolio | Filled with DETERMINATION",

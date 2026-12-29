@@ -13,20 +13,28 @@ import BattleBox from "@/components/ui/BattleBox";
 import SoulHeart from "@/components/ui/SoulHeart";
 import TypewriterText from "@/components/ui/TypewriterText";
 import { useSound } from "@/components/providers/SoundProvider";
-import { PROJECTS, type Project } from "@/lib/data";
+import { PROJECTS, type Project, type ProjectSpriteKind } from "@/lib/data";
+import { emitHudToast } from "@/lib/hudToast";
+import { preloadSounds } from "@/lib/sound";
 
 const SPARE_FX_MS = 950;
+const SCAN_FX_MS = 550;
 
 export default function ProjectsSection() {
   const { play } = useSound();
   const [activeIndex, setActiveIndex] = useState(0);
   const [mode, setMode] = useState<"encounter" | "check">("encounter");
   const [sparedId, setSparedId] = useState<string | null>(null);
+  const [checkedFx, setCheckedFx] = useState<{ id: string; tick: number } | null>(null);
   const spareTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scanTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scanTick = useRef(0);
 
   useEffect(() => {
+    preloadSounds(["mercy", "vaporized"]);
     return () => {
       if (spareTimer.current) clearTimeout(spareTimer.current);
+      if (scanTimer.current) clearTimeout(scanTimer.current);
     };
   }, []);
 
@@ -45,16 +53,19 @@ export default function ProjectsSection() {
   );
 
   const check = useCallback(() => {
-    if (mode !== "check") {
-      setMode("check");
-      play("select");
-    }
-  }, [mode, play]);
+    setMode("check");
+    play("select");
+    scanTick.current += 1;
+    setCheckedFx({ id: active.id, tick: scanTick.current });
+    if (scanTimer.current) clearTimeout(scanTimer.current);
+    scanTimer.current = setTimeout(() => setCheckedFx(null), SCAN_FX_MS);
+  }, [active.id, play]);
 
   const openLink = useCallback(
     (project: Project) => {
       if (!project.url) return;
-      play("mercy");
+      play("vaporized");
+      emitHudToast(`* ${project.enemyName} spared!`);
       setSparedId(project.id);
       if (spareTimer.current) clearTimeout(spareTimer.current);
       spareTimer.current = setTimeout(() => setSparedId(null), SPARE_FX_MS);
@@ -117,11 +128,12 @@ export default function ProjectsSection() {
             {PROJECTS.map((project, index) => {
               const isActive = index === activeIndex;
               const isSpared = sparedId === project.id;
+              const isScanned = checkedFx?.id === project.id;
               return (
                 <button
                   key={project.id}
                   type="button"
-                  className={`ut-enemy-pick ${isActive ? "ut-enemy-pick--active" : ""} ${isSpared ? "ut-enemy-pick--spared" : ""}`}
+                  className={`ut-enemy-pick ${isActive ? "ut-enemy-pick--active" : ""} ${isSpared ? "ut-enemy-pick--spared" : ""} ${isScanned ? "ut-enemy-pick--scanned" : ""}`}
                   onMouseEnter={() => moveTo(index)}
                   onFocus={() => moveTo(index)}
                   onClick={() => (mode === "check" && isActive ? openLink(project) : check())}
@@ -136,6 +148,25 @@ export default function ProjectsSection() {
                       <span className="ut-spare-fx__spark ut-spare-fx__spark--4" />
                     </span>
                   )}
+                  {isScanned && checkedFx && (
+                    <span
+                      key={checkedFx.tick}
+                      className="ut-scan-fx"
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        pointerEvents: "none",
+                        zIndex: 6,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg className="ut-scan-fx__slash" viewBox="0 0 40 40" shapeRendering="crispEdges">
+                        <line x1="4" y1="36" x2="36" y2="4" stroke="#fff" strokeWidth="4" />
+                        <line x1="8" y1="36" x2="36" y2="8" stroke="#ffe600" strokeWidth="2" />
+                      </svg>
+                      <span className="ut-scan-fx__label">★ CHECKED!</span>
+                    </span>
+                  )}
                   <span className="ut-enemy-pick__soul">
                     {isActive && <SoulHeart size={12} animated={false} />}
                   </span>
@@ -146,7 +177,7 @@ export default function ProjectsSection() {
                       animationDelay: `${index * 0.28}s`,
                     }}
                   >
-                    <EnemySprite color={project.color} />
+                    <EnemySprite color={project.color} kind={project.spriteKind} />
                   </span>
                   <span className="ut-enemy-pick__name">{project.enemyName}</span>
                 </button>
@@ -188,7 +219,6 @@ export default function ProjectsSection() {
                   ▶ VISIT PROJECT
                 </button>
               )}
-              <p className="ut-encounter-hint">[ X / ESC ] BACK &nbsp;·&nbsp; [ Z ] CHECK AGAIN</p>
             </div>
           )}
         </div>
@@ -209,10 +239,11 @@ export default function ProjectsSection() {
           <button
             type="button"
             className="ut-action"
-            onMouseEnter={() => play("blip")}
+            disabled={!active.url}
+            onMouseEnter={() => active.url && play("blip")}
             onClick={() => openLink(active)}
           >
-            ACT
+            {active.url ? "ACT" : "INTERNAL"}
           </button>
           <button
             type="button"
@@ -232,29 +263,107 @@ export default function ProjectsSection() {
   );
 }
 
-/** Sprite musuh generik — pixel art, warna mengikuti project. */
-function EnemySprite({ color }: { color: string }) {
+/** Sprite musuh pixel art unik sesuai jenis proyek. */
+function EnemySprite({
+  color,
+  kind,
+}: {
+  color: string;
+  kind?: ProjectSpriteKind;
+}) {
   return (
     <svg
       viewBox="0 0 16 16"
-      width="44"
-      height="44"
+      width="38"
+      height="38"
       shapeRendering="crispEdges"
       aria-hidden="true"
       style={{ color }}
     >
-      <g fill="currentColor">
-        <rect x="3" y="1" width="10" height="2" />
-        <rect x="2" y="3" width="12" height="3" />
-        <rect x="1" y="6" width="14" height="5" />
-        <rect x="2" y="11" width="3" height="3" />
-        <rect x="11" y="11" width="3" height="3" />
-        <rect x="6" y="11" width="4" height="2" />
-      </g>
-      <g fill="#000">
-        <rect x="4" y="6" width="2" height="2" />
-        <rect x="10" y="6" width="2" height="2" />
-      </g>
+      {kind === "enterprise" && (
+        <>
+          {/* Menara / kristal inti */}
+          <g fill="currentColor">
+            <rect x="7" y="1" width="2" height="2" />
+            <rect x="5" y="3" width="6" height="2" />
+            <rect x="3" y="5" width="10" height="6" />
+            <rect x="2" y="7" width="1" height="4" />
+            <rect x="13" y="7" width="1" height="4" />
+            <rect x="4" y="11" width="3" height="3" />
+            <rect x="9" y="11" width="3" height="3" />
+          </g>
+          <g fill="#000">
+            <rect x="5" y="6" width="2" height="2" />
+            <rect x="9" y="6" width="2" height="2" />
+            <rect x="7" y="9" width="2" height="1" />
+          </g>
+        </>
+      )}
+      {kind === "hospital" && (
+        <>
+          {/* Siluet medik / palang bersayap */}
+          <g fill="currentColor">
+            <rect x="6" y="1" width="4" height="13" />
+            <rect x="2" y="5" width="12" height="4" />
+            <rect x="4" y="3" width="8" height="8" />
+          </g>
+          <g fill="#000">
+            <rect x="5" y="5" width="2" height="2" />
+            <rect x="9" y="5" width="2" height="2" />
+            <rect x="7" y="8" width="2" height="1" />
+          </g>
+        </>
+      )}
+      {kind === "fleet" && (
+        <>
+          {/* Roda gigi / truk berat */}
+          <g fill="currentColor">
+            <rect x="2" y="4" width="9" height="6" />
+            <rect x="11" y="6" width="3" height="4" />
+            <rect x="3" y="10" width="3" height="3" />
+            <rect x="10" y="10" width="3" height="3" />
+            <rect x="4" y="2" width="5" height="2" />
+          </g>
+          <g fill="#000">
+            <rect x="4" y="6" width="2" height="2" />
+            <rect x="8" y="6" width="2" height="2" />
+            <rect x="4" y="11" width="1" height="1" />
+            <rect x="11" y="11" width="1" height="1" />
+          </g>
+        </>
+      )}
+      {kind === "school" && (
+        <>
+          {/* Buku / topi wisuda */}
+          <g fill="currentColor">
+            <rect x="2" y="3" width="12" height="2" />
+            <rect x="4" y="5" width="8" height="6" />
+            <rect x="2" y="11" width="12" height="2" />
+            <rect x="13" y="5" width="1" height="4" />
+          </g>
+          <g fill="#000">
+            <rect x="5" y="7" width="2" height="2" />
+            <rect x="9" y="7" width="2" height="2" />
+          </g>
+        </>
+      )}
+      {(kind === "gov" || !kind) && (
+        <>
+          {/* Pilar / penjaga gerbang */}
+          <g fill="currentColor">
+            <rect x="3" y="1" width="10" height="2" />
+            <rect x="2" y="3" width="12" height="3" />
+            <rect x="1" y="6" width="14" height="5" />
+            <rect x="2" y="11" width="3" height="3" />
+            <rect x="11" y="11" width="3" height="3" />
+            <rect x="6" y="11" width="4" height="2" />
+          </g>
+          <g fill="#000">
+            <rect x="4" y="6" width="2" height="2" />
+            <rect x="10" y="6" width="2" height="2" />
+          </g>
+        </>
+      )}
     </svg>
   );
 }

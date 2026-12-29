@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BattleBox from "@/components/ui/BattleBox";
 import FloatingHud from "@/components/FloatingHud";
+import DarkWorldBackdrop from "@/components/DarkWorldBackdrop";
 import SoulHeart from "@/components/ui/SoulHeart";
 import TypewriterText from "@/components/ui/TypewriterText";
 import { useSound } from "@/components/providers/SoundProvider";
@@ -44,6 +45,7 @@ export default function NotFound() {
 
   return (
     <div className="ut-viewport">
+      <DarkWorldBackdrop />
       <FloatingHud />
       <main className="ut-main">
         <section className="ut-section">

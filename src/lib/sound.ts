@@ -36,13 +36,16 @@ export type SoundName =
   | "ominous" // suara misterius di halaman 404
   | "sansBlip" // suara ketikan Sans khusus di /experience
   | "bossFade" // Roaring Knight lenyap jadi debu
-  | "bossWin"; // jingle kemenangan mengalahkan Roaring Knight
+  | "bossWin" // jingle kemenangan mengalahkan Roaring Knight
+  | "vaporized"; // efek spare / vaporized proyek
 
 // File audio SFX asli: khusus suara Sans di /experience, halaman 404,
-// dan seluruh efek pertarungan Roaring Knight di /roar.
-// Semua SFX tombol UI (move, select, back, save, mercy, blip) tetap memakai
+// mercy/vaporized, dan seluruh efek pertarungan Roaring Knight di /roar.
+// Semua SFX tombol UI (move, select, back, save, blip) tetap memakai
 // synth prosedural default supaya ringan & snappy.
 const AUDIO_FILES: Partial<Record<SoundName, { src: string; gain?: number }>> = {
+  mercy: { src: "/audio/sfx/spare.m4a", gain: 0.9 },
+  vaporized: { src: "/audio/sfx/vaporized.m4a", gain: 0.85 },
   sansBlip: { src: "/audio/sfx/blip.m4a", gain: 0.75 },
   ominous: { src: "/audio/sfx/ominous.m4a", gain: 1.0 },
   roar: { src: "/audio/sfx/roar.m4a", gain: 1.4 },
@@ -61,22 +64,26 @@ const AUDIO_FILES: Partial<Record<SoundName, { src: string; gain?: number }>> = 
 const decodedBuffers = new Map<SoundName, AudioBuffer>();
 const loadingBuffers = new Set<SoundName>();
 
-function preloadAudioBuffers(context: AudioContext): void {
-  (Object.keys(AUDIO_FILES) as SoundName[]).forEach((name) => {
-    if (decodedBuffers.has(name) || loadingBuffers.has(name)) return;
-    const entry = AUDIO_FILES[name];
-    if (!entry) return;
-    loadingBuffers.add(name);
-    fetch(entry.src)
-      .then((r) => (r.ok ? r.arrayBuffer() : null))
-      .then((buf) => (buf ? context.decodeAudioData(buf) : null))
-      .then((decoded) => {
-        if (decoded) decodedBuffers.set(name, decoded);
-      })
-      .catch(() => {
-        /* fallback ke synth prosedural */
-      });
-  });
+function loadBuffer(name: SoundName, context: AudioContext): void {
+  if (decodedBuffers.has(name) || loadingBuffers.has(name)) return;
+  const entry = AUDIO_FILES[name];
+  if (!entry) return;
+  loadingBuffers.add(name);
+  fetch(entry.src)
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .then((buf) => (buf ? context.decodeAudioData(buf) : null))
+    .then((decoded) => {
+      if (decoded) decodedBuffers.set(name, decoded);
+    })
+    .catch(() => {
+      /* fallback ke synth prosedural */
+    });
+}
+
+export function preloadSounds(names: SoundName[]): void {
+  const context = getCtx();
+  if (!context) return;
+  names.forEach((name) => loadBuffer(name, context));
 }
 
 function playBuffer(name: SoundName, context: AudioContext): boolean {
@@ -110,7 +117,6 @@ function getCtx(): AudioContext | null {
     masterGain = ctx.createGain();
     masterGain.gain.value = 0.18;
     masterGain.connect(ctx.destination);
-    preloadAudioBuffers(ctx);
   } catch {
     return null;
   }
@@ -358,6 +364,11 @@ const SOUND_PRESETS: Record<SoundName, () => void> = {
       tone({ freq, duration: 0.18, type: "triangle", volume: 0.36, delay: i * 0.09 })
     );
   },
+
+  vaporized: () => {
+    noise({ duration: 0.18, volume: 0.35, highpass: 1800 });
+    tone({ freq: 880, sweepTo: 220, duration: 0.22, type: "triangle", volume: 0.3 });
+  },
 };
 
 export function playSound(name: SoundName): void {
@@ -365,6 +376,7 @@ export function playSound(name: SoundName): void {
   if (!context) return;
   if (context.state === "suspended") return; // wait for a user gesture
   if (playBuffer(name, context)) return;
+  if (AUDIO_FILES[name]) loadBuffer(name, context);
   SOUND_PRESETS[name]();
 }
 

@@ -12,16 +12,23 @@ import SoulHeart from "@/components/ui/SoulHeart";
 import TypewriterText from "@/components/ui/TypewriterText";
 import { useSound } from "@/components/providers/SoundProvider";
 import { JOURNEY } from "@/lib/data";
+import { preloadSounds } from "@/lib/sound";
 
 export default function ExperienceSection() {
   const { play } = useSound();
   const [index, setIndex] = useState(0);
+  const [dir, setDir] = useState<"next" | "prev" | null>(null);
   const entry = JOURNEY[index];
+
+  useEffect(() => {
+    preloadSounds(["sansBlip"]);
+  }, []);
 
   const moveTo = useCallback(
     (next: number) => {
       const clamped = Math.max(0, Math.min(JOURNEY.length - 1, next));
       if (clamped !== index) {
+        setDir(clamped > index ? "next" : "prev");
         setIndex(clamped);
         play("move");
       }
@@ -74,7 +81,10 @@ export default function ExperienceSection() {
           ))}
         </div>
 
-        <div className="ut-journey-entry">
+        <div
+          key={entry.id}
+          className={`ut-journey-entry ${dir ? `ut-journey-entry--${dir}` : ""}`}
+        >
           <div className="ut-journey-head">
             <span className="ut-journey-year">{entry.year}</span>
             <span className="ut-journey-title">{entry.title}</span>

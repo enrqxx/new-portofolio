@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import SaveScreen from "@/components/SaveScreen";
 import Hub from "@/components/Hub";
 import FloatingHud from "@/components/FloatingHud";
+import DarkWorldBackdrop from "@/components/DarkWorldBackdrop";
 
 const ENTERED_KEY = "ut-portfolio-entered";
 let hasEnteredSession = false;
@@ -59,6 +60,7 @@ export default function Home() {
 
   return (
     <div className="ut-viewport">
+      <DarkWorldBackdrop />
       {!entered && <SaveScreen onEnter={handleEnter} />}
 
       <div

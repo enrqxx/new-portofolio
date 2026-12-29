@@ -1,20 +1,21 @@
 # 🎮 Yusyfi — Undertale Portfolio
 
-Portfolio pribadi bertema **Undertale**, dibangun dengan Next.js 16 (App Router), React 19, dan Tailwind CSS v4. Semua suara dibuat secara prosedural lewat Web Audio API — zero audio asset untuk SFX.
+Portfolio pribadi bertema **Undertale & Deltarune**, dibangun dengan Next.js 16 (App Router), React 19, dan Tailwind CSS v4. Menggabungkan sound engine prosedural Web Audio API untuk UI dengan audio SFX khusus pada `/experience`, `/404`, dan secret boss `/roar`.
 
 ## ✨ Fitur
 
-- **SAVE screen pembuka** — "* You're filled with DETERMINATION." + menu SAVE / CONTINUE / RESET (keyboard & mouse)
+- **SAVE screen pembuka** — "* You're filled with DETERMINATION." + menu SAVE / CONTINUE / RESET (keyboard, mouse, & skip intro)
 - **Game Over animation** — soul bergetar, retak, pecah, lalu "STAY DETERMINED!" saat RESET
-- **5 section utama** (multi-page, bukan landing page):
-  - `/about` — **CHECK** — about + stats (ATK/DEF/SPD/DEX)
+- **5 section utama** (multi-page dengan navigasi antar-section):
+  - `/about` — **CHECK** — about + stats (ATK/DEF/SPD/DEX) + quick CV download
   - `/skills` — **STATS** — skill sebagai menu ITEM ala Undertale (icon-only, tanpa bar)
-  - `/projects` — **ENCOUNTERS** — project sebagai enemy encounter
-  - `/experience` — **JOURNEY** — riwayat dalam bentuk dialog
-  - `/contact` — **MERCY** — kontak + WhatsApp + email
-- **Mini game rahasia** di `/roar` — **The Roaring Knight** (boss Deltarune), bullet-hell battle dengan canvas engine
-- **Sound engine prosedural** — blip, move, select, hurt, heal, save, encounter, mercy, crack, shatter, gameover
-- **BGM route-aware** — "Vs. Lancer" (default) & "Roaring Knight" (di halaman game), volume 5%
+  - `/projects` — **ENCOUNTERS** — project sebagai enemy encounter dengan sprite unik & impact metrics
+  - `/experience` — **JOURNEY** — riwayat karir & pendidikan dalam bentuk dialog
+  - `/contact` — **MERCY** — kontak + Copy Email + WhatsApp + Download CV
+- **Mini game rahasia** di `/roar` — **The Roaring Knight** (boss Deltarune), bullet-hell battle dengan canvas engine & touch controls
+- **Sound engine hybrid** — UI SFX prosedural (Web Audio API) + lazy-loaded audio SFX untuk `/experience`, `/404`, dan `/roar`
+- **BGM route-aware** — "Vs. Lancer" (default) & "Roaring Knight" (di halaman game), volume 5% (tombol mute hanya mem-mute BGM, SFX tetap aktif)
+- **SEO & Metadata** — dynamic `opengraph-image.tsx`, custom `not-found.tsx` ("* But nobody came."), `robots.ts`, dan `sitemap.ts`
 - **Pixel art UI** — Press Start 2P + VT323 fonts, scanlines CRT, soul hati merah, battle box
 
 ## 🎯 Cara main
@@ -62,22 +63,28 @@ vercel
 src/
 ├── app/
 │   ├── (game)/            # Route group: about, skills, projects, experience, contact, roar
-│   ├── layout.tsx         # Root layout: fonts, SoundProvider, BgmPlayer
+│   ├── layout.tsx         # Root layout: fonts, metadata template, SoundProvider, BgmPlayer
 │   ├── page.tsx           # SAVE screen + Hub
+│   ├── not-found.tsx      # Custom 404 (* But nobody came.)
+│   ├── opengraph-image.tsx# Dynamic OG image
+│   ├── robots.ts          # robots.txt generator
+│   ├── sitemap.ts         # sitemap.xml generator
 │   └── globals.css        # Theme Undertale (colors, animations, battle box)
 ├── components/
 │   ├── sections/          # 5 section utama
 │   ├── ui/                # SoulHeart, TypewriterText, HealthBar, icons
-│   ├── providers/         # SoundProvider
+│   ├── providers/         # SoundProvider, EncounterProvider
 │   ├── SaveScreen.tsx
 │   ├── GameOver.tsx
 │   ├── Hub.tsx
+│   ├── BackToHub.tsx      # Navigasi antar-section & kembali ke Hub
 │   ├── FloatingHud.tsx    # HP bar + mute + now playing
 │   ├── BgmPlayer.tsx      # BGM route-aware
 │   └── RoarKnightGame.tsx # Mini game (canvas engine)
 └── lib/
-    ├── data.ts            # SEMUA konten portfolio (nama, skills, projects, kontak)
-    └── sound.ts           # Sound engine prosedural
+    ├── data.ts            # Konten portfolio (nama, skills, projects, journey, kontak)
+    ├── site.ts            # Konfigurasi SITE_URL
+    └── sound.ts           # Sound engine hybrid (Web Audio + lazy-loaded SFX)
 ```
 
 ## ✏️ Customize
