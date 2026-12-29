@@ -14,11 +14,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import BattleBox from "@/components/ui/BattleBox";
-import SoulHeart from "@/components/ui/SoulHeart";
+import GlidingSoul from "@/components/ui/GlidingSoul";
 import TypewriterText from "@/components/ui/TypewriterText";
 import { SKILL_ICONS, type SkillIconName } from "@/components/ui/icons";
 import { useSound } from "@/components/providers/SoundProvider";
 import { PLAYER, SKILLS } from "@/lib/data";
+
+const PAGE_SIZE = 12;
 
 export default function StatsSection() {
   const { play } = useSound();
@@ -26,16 +28,47 @@ export default function StatsSection() {
   const [cursor, setCursor] = useState(0);
   // item yang sedang diperiksa (setelah Z / klik); null = detail tertutup
   const [inspected, setInspected] = useState<number | null>(null);
+  const [pageTick, setPageTick] = useState(0);
+  const [flash, setFlash] = useState<{ index: number; tick: number } | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+    };
+  }, []);
+
+  const totalPages = Math.max(1, Math.ceil(SKILLS.length / PAGE_SIZE));
+  const page = Math.floor(cursor / PAGE_SIZE);
+  const pageStart = page * PAGE_SIZE;
+  const pageSkills = SKILLS.slice(pageStart, pageStart + PAGE_SIZE);
+  const localCursor = cursor - pageStart;
 
   const moveCursor = useCallback(
     (index: number) => {
       if (index === cursor) return;
+      if (Math.floor(index / PAGE_SIZE) !== page) {
+        setPageTick((t) => t + 1);
+      }
       setCursor(index);
       setInspected(null); // pindah item → detail lama ditutup
       play("move");
     },
-    [cursor, play]
+    [cursor, page, play]
+  );
+
+  const goPage = useCallback(
+    (nextPage: number) => {
+      const clamped = ((nextPage % totalPages) + totalPages) % totalPages;
+      if (clamped === page) return;
+      setPageTick((t) => t + 1);
+      setCursor(clamped * PAGE_SIZE);
+      setInspected(null);
+      play("move");
+    },
+    [page, totalPages, play]
   );
 
   const inspect = useCallback(
@@ -44,6 +77,9 @@ export default function StatsSection() {
         setCursor(index);
       }
       setInspected(index);
+      setFlash((prev) => ({ index, tick: (prev?.tick ?? 0) + 1 }));
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+      flashTimer.current = setTimeout(() => setFlash(null), 220);
       play("select");
     },
     [cursor, play]
@@ -83,21 +119,28 @@ export default function StatsSection() {
         return;
       }
 
-      const next = nextIndex(
-        cursor,
-        e.key,
-        getGridCols(gridRef.current),
-        SKILLS.length
-      );
-      if (next === null) return;
+      const cols = getGridCols(gridRef.current);
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        moveCursor(cursor + 1 < SKILLS.length ? cursor + 1 : 0);
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        moveCursor(cursor - 1 >= 0 ? cursor - 1 : SKILLS.length - 1);
+        return;
+      }
+
+      const nextLocal = nextIndex(localCursor, e.key, cols, pageSkills.length);
+      if (nextLocal === null) return;
 
       e.preventDefault();
-      moveCursor(next);
+      moveCursor(pageStart + nextLocal);
     };
 
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [cursor, inspected, inspect, moveCursor, play]);
+  }, [cursor, localCursor, pageStart, pageSkills.length, inspected, inspect, moveCursor, play]);
 
   const activeSkill = inspected !== null ? SKILLS[inspected] : null;
   const ActiveIcon = activeSkill
@@ -137,45 +180,78 @@ export default function StatsSection() {
 
         <div className="ut-divider" />
 
-        <TypewriterText
-          text="* Your SKILLS. Select one to inspect it."
-          speed={28}
-          className="ut-check-text ut-check-text--small"
-        />
-
-        <div className="ut-item-grid" ref={gridRef}>
-          {SKILLS.map((skill, index) => {
-            const Icon = SKILL_ICONS[skill.icon as SkillIconName];
-            const isActive = cursor === index;
-            return (
+        <div className="ut-skills-bar">
+          <TypewriterText
+            text="* Your SKILLS. Select one to inspect it."
+            speed={28}
+            className="ut-check-text ut-check-text--small"
+          />
+          {totalPages > 1 && (
+            <div className="ut-page-nav" aria-label="Skill pages">
               <button
-                key={skill.name}
                 type="button"
-                className={`ut-item ${isActive ? "ut-item--active" : ""}`}
-                onMouseEnter={() => moveCursor(index)}
-                onFocus={() => moveCursor(index)}
-                onClick={() => inspect(index)}
-                aria-pressed={inspected === index}
+                className="ut-page-btn"
+                onMouseEnter={() => play("blip")}
+                onClick={() => goPage(page - 1)}
+                aria-label="Previous skills page"
               >
-                <span className="ut-item__soul">
-                  {isActive && <SoulHeart size={14} animated={false} />}
-                </span>
-                {Icon && (
-                  <span className="ut-item__icon">
-                    <Icon className="h-9 w-9" />
-                  </span>
-                )}
-                <span className="ut-item__name">{skill.name}</span>
+                ◀
               </button>
-            );
-          })}
+              <span className="ut-page-label">
+                PAGE {page + 1}/{totalPages}
+              </span>
+              <button
+                type="button"
+                className="ut-page-btn"
+                onMouseEnter={() => play("blip")}
+                onClick={() => goPage(page + 1)}
+                aria-label="Next skills page"
+              >
+                ▶
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div key={page} ref={wrapRef} style={{ position: "relative" }}>
+          <GlidingSoul containerRef={wrapRef} activeIndex={localCursor} size={12} />
+          <div
+            className={`ut-item-grid ${pageTick > 0 ? "ut-item-grid--flip" : ""}`}
+            ref={gridRef}
+          >
+            {pageSkills.map((skill, localIdx) => {
+              const index = pageStart + localIdx;
+              const Icon = SKILL_ICONS[skill.icon as SkillIconName];
+              const isActive = cursor === index;
+              const isFlashing = flash?.index === index;
+              return (
+                <button
+                  key={skill.name}
+                  type="button"
+                  className={`ut-item ${isActive ? "ut-item--active" : ""} ${isFlashing ? "ut-item--flash" : ""}`}
+                  onMouseEnter={() => moveCursor(index)}
+                  onFocus={() => moveCursor(index)}
+                  onClick={() => inspect(index)}
+                  aria-pressed={inspected === index}
+                >
+                  <span className="ut-item__soul" data-soul-slot={localIdx} />
+                  {Icon && (
+                    <span className="ut-item__icon">
+                      <Icon className="h-7 w-7" />
+                    </span>
+                  )}
+                  <span className="ut-item__name">{skill.name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {activeSkill ? (
           <div className="ut-item-detail">
             <div className="ut-item-detail__head">
               <span className="ut-item-detail__icon">
-                {ActiveIcon ? <ActiveIcon className="h-6 w-6" /> : null}
+                {ActiveIcon ? <ActiveIcon className="h-4 w-4" /> : null}
               </span>
               <span className="ut-item-detail__name">{activeSkill.name}</span>
             </div>

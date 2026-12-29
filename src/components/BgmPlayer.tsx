@@ -136,7 +136,7 @@ export default function BgmPlayer() {
       ref={audioRef}
       src={trackFor(pathname)}
       data-src={trackFor(pathname)}
-      preload="auto"
+      preload="metadata"
       loop
       aria-hidden="true"
     />

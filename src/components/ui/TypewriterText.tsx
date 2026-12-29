@@ -28,6 +28,7 @@ export default function TypewriterText({
   onComplete,
   soundEnabled = true,
   soundName = "blip",
+  skipOnEnter = false,
   as: Tag = "p",
 }: {
   text: string;
@@ -37,6 +38,7 @@ export default function TypewriterText({
   onComplete?: () => void;
   soundEnabled?: boolean;
   soundName?: SoundName;
+  skipOnEnter?: boolean;
   as?: React.ElementType;
 }) {
   const { play } = useSound();
@@ -113,10 +115,10 @@ export default function TypewriterText({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, speed, startDelay]);
 
-  // Klik / spasi untuk skip
+  // Klik / spasi (atau Enter jika diaktifkan) untuk skip
   useEffect(() => {
     const handleSkip = (e: KeyboardEvent) => {
-      if (e.key === " " || e.key === "Enter") {
+      if (e.key === " " || (skipOnEnter && e.key === "Enter")) {
         if (!completedRef.current) {
           e.preventDefault();
           finish();
@@ -125,7 +127,7 @@ export default function TypewriterText({
     };
     window.addEventListener("keydown", handleSkip);
     return () => window.removeEventListener("keydown", handleSkip);
-  }, [finish]);
+  }, [finish, skipOnEnter]);
 
   return (
     <Tag

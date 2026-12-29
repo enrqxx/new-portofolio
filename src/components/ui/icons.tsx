@@ -347,6 +347,141 @@ export function ShieldIcon({ className }: IconProps) {
   );
 }
 
+export function FlutterIcon({ className }: IconProps) {
+  // sayap / chevron ganda gaya Flutter
+  return (
+    <PixelSprite
+      className={className}
+      pixels={[
+        "................",
+        ".........###....",
+        "........###.....",
+        ".......###......",
+        "......###.......",
+        ".....###........",
+        "....###...###...",
+        "...###...###....",
+        "....#...###.....",
+        ".......###......",
+        "......####......",
+        ".......####.....",
+        "........####....",
+        ".........###....",
+        "................",
+        "................",
+      ]}
+    />
+  );
+}
+
+export function VueIcon({ className }: IconProps) {
+  // chevron V gaya Vue.js
+  return (
+    <PixelSprite
+      className={className}
+      pixels={[
+        "................",
+        "................",
+        ".###........###.",
+        ".####..##..####.",
+        "..####.##.####..",
+        "..###.####.###..",
+        "...###.##.###...",
+        "...##########...",
+        "....########....",
+        "....###..###....",
+        ".....######.....",
+        ".....######.....",
+        "......####......",
+        ".......##.......",
+        "................",
+        "................",
+      ]}
+    />
+  );
+}
+
+export function DatabaseIcon({ className }: IconProps) {
+  // silinder bertumpuk (MySQL & PostgreSQL)
+  return (
+    <PixelSprite
+      className={className}
+      pixels={[
+        "................",
+        "....########....",
+        "..##........##..",
+        "..############..",
+        "..#..........#..",
+        "..#..######..#..",
+        "..############..",
+        "..#..........#..",
+        "..#..######..#..",
+        "..############..",
+        "..#..........#..",
+        "..#..######..#..",
+        "..##........##..",
+        "....########....",
+        "................",
+        "................",
+      ]}
+    />
+  );
+}
+
+export function PrismaIcon({ className }: IconProps) {
+  // prisma segitiga
+  return (
+    <PixelSprite
+      className={className}
+      pixels={[
+        "................",
+        ".......##.......",
+        "......####......",
+        "......#..#......",
+        ".....##..##.....",
+        ".....#....#.....",
+        "....##....##....",
+        "....#......#....",
+        "...##......##...",
+        "...#........#...",
+        "..##....##..##..",
+        "..#....####..#..",
+        ".##...######.##.",
+        "..############..",
+        "................",
+        "................",
+      ]}
+    />
+  );
+}
+
+export function CodeIgniterIcon({ className }: IconProps) {
+  // nyala api gaya CodeIgniter
+  return (
+    <PixelSprite
+      className={className}
+      pixels={[
+        "................",
+        "........##......",
+        ".......###......",
+        "......####......",
+        ".....#####......",
+        "....######..#...",
+        "...#######.###..",
+        "...#####..####..",
+        "..#####...#####.",
+        "..####.....####.",
+        "..####.....####.",
+        "...###.....###..",
+        "....###...###...",
+        ".....#######....",
+        "................",
+        "................",
+      ]}
+    />
+  );
+}
+
 export const SKILL_ICONS = {
   code: CodeIcon,
   atom: AtomIcon,
@@ -358,6 +493,11 @@ export const SKILL_ICONS = {
   laravel: LaravelIcon,
   extjs: ExtjsIcon,
   python: PythonIcon,
+  flutter: FlutterIcon,
+  vue: VueIcon,
+  database: DatabaseIcon,
+  prisma: PrismaIcon,
+  codeigniter: CodeIgniterIcon,
 } as const;
 
 export type SkillIconName = keyof typeof SKILL_ICONS;

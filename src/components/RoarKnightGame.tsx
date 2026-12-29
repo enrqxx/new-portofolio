@@ -16,12 +16,15 @@
  * dan teks tetap DOM supaya memakai font + TypewriterText proyekmu.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import SoulHeart from "@/components/ui/SoulHeart";
 import TypewriterText from "@/components/ui/TypewriterText";
 import GameOver, { type Phase as GameOverPhase } from "@/components/GameOver";
 import { useSound } from "@/components/providers/SoundProvider";
 import { PLAYER } from "@/lib/data";
+import { emitHudToast } from "@/lib/hudToast";
+import { markVisited } from "@/lib/progress";
+import { preloadSounds } from "@/lib/sound";
 
 /* ====================================================================
    KONFIGURASI
@@ -1734,6 +1737,21 @@ export default function RoarKnightGame() {
   }, [phase]);
   // pastikan BGM tidak tertahan kalau komponen ditinggalkan saat game over
   useEffect(() => () => bgmRef.current(false), []);
+  useEffect(() => {
+    preloadSounds([
+      "roar",
+      "slash",
+      "hurt",
+      "boxbreak",
+      "bossHurt",
+      "bossFade",
+      "bossWin",
+      "novaCharge",
+      "starBurst",
+      "swordDrop",
+      "slashWarn",
+    ]);
+  }, []);
   const [menuIdx, setMenuIdx] = useState(0);
   const [subIdx, setSubIdx] = useState(0);
   const [text, setText] = useState("");
@@ -1765,12 +1783,12 @@ export default function RoarKnightGame() {
     ui.current = { phase, menuIdx, subIdx, items };
   }, [phase, menuIdx, subIdx, items]);
 
-  const showText = (t: string) => {
+  const showText = useCallback((t: string) => {
     typed.current = false;
     setText(t);
-  };
+  }, []);
 
-  const beginEnemyTurn = () => {
+  const beginEnemyTurn = useCallback(() => {
     const eng = engineRef.current;
     if (!eng) return;
     const m = meta.current;
@@ -1789,9 +1807,9 @@ export default function RoarKnightGame() {
     }
     setPhase("enemy");
     eng.startEnemyTurn(kind, diff);
-  };
+  }, []);
 
-  const backToMenu = () => {
+  const backToMenu = useCallback(() => {
     const m = meta.current;
     setPhase("menu");
     if (m.justNova) {
@@ -1801,9 +1819,9 @@ export default function RoarKnightGame() {
     } else {
       showText(FLAVOR[Math.floor(Math.random() * FLAVOR.length)]);
     }
-  };
+  }, [showText]);
 
-  const startBattle = () => {
+  const startBattle = useCallback(() => {
     const eng = engineRef.current;
     if (!eng) return;
     eng.reset();
@@ -1823,16 +1841,16 @@ export default function RoarKnightGame() {
     playRef.current("encounter");
     setPhase("menu");
     showText("* The Roaring Knight appeared.");
-  };
+  }, [showText]);
 
-  const dialog = (t: string) => {
+  const dialog = useCallback((t: string) => {
     setPhase("dialog");
     showText(t);
-  };
+  }, [showText]);
 
-  const advanceDialog = () => beginEnemyTurn();
+  const advanceDialog = useCallback(() => beginEnemyTurn(), [beginEnemyTurn]);
 
-  const confirmMenu = (idx: number) => {
+  const confirmMenu = useCallback((idx: number) => {
     const eng = engineRef.current;
     if (!eng) return;
     playRef.current("select");
@@ -1849,9 +1867,9 @@ export default function RoarKnightGame() {
       playRef.current("back");
       showText("* The Roaring Knight can't be spared.\n* There is no mercy here.");
     }
-  };
+  }, [showText]);
 
-  const doAct = (i: number) => {
+  const doAct = useCallback((i: number) => {
     const eng = engineRef.current;
     const act = ACTS[i];
     if (!eng || !act) return;
@@ -1887,9 +1905,9 @@ export default function RoarKnightGame() {
       setPhase("bar");
       eng.castBuster(meta.current.guardDown);
     }
-  };
+  }, [dialog]);
 
-  const doItem = (i: number) => {
+  const doItem = useCallback((i: number) => {
     const eng = engineRef.current;
     const it = ui.current.items[i];
     if (!eng || !it || it.left <= 0) {
@@ -1904,7 +1922,7 @@ export default function RoarKnightGame() {
     dialog(
       `* You used the ${it.name}.\n* ${eng.hp >= PLAYER_MAX_HP ? "HP maxed out!" : `Recovered ${gained} HP.`}`
     );
-  };
+  }, [dialog]);
 
   // fungsi terbaru diakses engine / keyboard lewat ref (hindari closure basi)
   const fns = useRef({ beginEnemyTurn, backToMenu, startBattle, confirmMenu, doAct, doItem, advanceDialog });
@@ -1925,6 +1943,8 @@ export default function RoarKnightGame() {
         const eng = engineRef.current;
         if (eng && eng.bossHp <= 0) {
           playRef.current("bossWin");
+          markVisited("/roar");
+          emitHudToast("* KNIGHT DEFEATED! ★");
           setPhase("won");
           typed.current = false;
           setText("* YOU WON!\n* The Roaring Knight fades into the dark.");

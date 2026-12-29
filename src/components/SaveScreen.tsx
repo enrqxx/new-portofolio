@@ -22,6 +22,7 @@ import TypewriterText from "@/components/ui/TypewriterText";
 import GameOver, { type Phase as GameOverPhase } from "@/components/GameOver";
 import { useSound } from "@/components/providers/SoundProvider";
 import { PLAYER, SAVE_SCREEN } from "@/lib/data";
+import { emitHudToast } from "@/lib/hudToast";
 
 const OPTIONS = [
   { id: "continue", label: "CONTINUE" },
@@ -177,6 +178,7 @@ export default function SaveScreen({ onEnter }: { onEnter: () => void }) {
 
       // CONTINUE → transisi encounter
       if (id === "continue") {
+        emitHudToast("* Stay determined.");
         startEncounter();
         return;
       }
@@ -185,6 +187,7 @@ export default function SaveScreen({ onEnter }: { onEnter: () => void }) {
 
       // SAVE → teks kuning + "File saved.", tahan sebentar, baru fade keluar
       if (id === "save") {
+        emitHudToast("* File saved.");
         setSaved(true);
         timers.current.push(
           setTimeout(() => setLeaving(true), SAVE_HOLD_MS),
